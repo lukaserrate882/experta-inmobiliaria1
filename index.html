@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Experta Inmobiliaria</title>
+  <style>
+    /* ---------- Reset simple ---------- */
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#f4f4f6;color:#111;line-height:1.4}
+    a{color:inherit;text-decoration:none}
+
+    /* ---------- Navbar ---------- */
+    nav.site-nav{position:sticky;top:0;background:#fff;border-bottom:1px solid #e6e6e6;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;z-index:50}
+    .brand{display:flex;gap:12px;align-items:center}
+    .brand img{height:48px;width:auto;border-radius:6px;object-fit:contain}
+    .nav-actions{display:flex;gap:8px;align-items:center}
+    .menu-btn{background:#fff;border:1px solid #ddd;padding:8px 10px;border-radius:6px;cursor:pointer}
+    .dropdown{position:relative}
+    .dropdown-content{display:none;position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid #ddd;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,0.08);min-width:160px;overflow:hidden}
+    .dropdown:hover .dropdown-content{display:block}
+    .dropdown-content button{display:block;width:100%;padding:10px 12px;border:0;background:transparent;text-align:left;cursor:pointer}
+    .dropdown-content button:hover{background:#f5f5f5}
+
+    /* ---------- Hero (rotating background images) ---------- */
+    .hero{position:relative;height:360px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+    .hero .bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 800ms ease}
+    .hero .bg.show{opacity:1}
+    .hero .content{position:relative;z-index:2;text-align:center;color:#fff;text-shadow:0 6px 18px rgba(0,0,0,0.45);padding:0 16px}
+    .hero h1{font-size:2rem;margin:0}
+    .hero p{margin-top:8px;font-size:1.05rem}
+
+    /* ---------- Grid publicaciones ---------- */
+    .grid-wrap{max-width:1200px;margin:18px auto;padding:0 16px}
+    .cards{display:grid;gap:14px;grid-template-columns:repeat(3,1fr)}
+    .card{background:#fff;border:1px solid #e7e7e7;border-radius:10px;overflow:hidden;cursor:pointer;box-shadow:0 6px 18px rgba(20,20,20,0.03);transition:transform .14s}
+    .card:hover{transform:translateY(-6px)}
+    .card .thumb{width:100%;height:170px;object-fit:cover;display:block}
+    .card .body{padding:12px}
+    .card h3{margin:0 0 6px 0;font-size:1rem}
+    .card .muted{font-size:.9rem;color:#444}
+    .card .price{margin-top:8px;font-weight:700;color:#111}
+
+    /* ---------- Modal detalle ---------- */
+    #detalle{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);align-items:center;justify-content:center;padding:20px;z-index:200}
+    #detalleContent{background:#fff;border-radius:10px;padding:16px;max-width:900px;width:100%;max-height:90vh;overflow:auto;position:relative}
+    #detalleImg{width:100%;height:380px;object-fit:cover;border-radius:8px}
+    .controls{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+    .controls button{background:#333;color:#fff;border:0;padding:8px 12px;border-radius:6px;cursor:pointer}
+    .detalle-info{margin-top:12px}
+    .detalle-info .field{margin-bottom:10px}
+    .detalle-info strong{display:block;font-weight:700;margin-bottom:6px}
+    .whatsapp-btn{display:inline-block;background:#25D366;color:#fff;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:700;margin-top:8px}
+
+    /* ---------- Admin quick link (small) ---------- */
+    .admin-link{background:#111;color:#fff;padding:8px 10px;border-radius:6px}
+
+    /* ---------- Admin page is separate (admin.html) ---------- */
+    /* ---------- Footer ---------- */
+    footer.site-footer{background:#fff;padding:18px;text-align:center;border-top:1px solid #eee;margin-top:20px}
+    footer img.footer-logo{height:40px;margin-bottom:8px;display:inline-block}
+
+    /* ---------- Responsive ---------- */
+    @media (max-width:1024px){ .cards{grid-template-columns:repeat(2,1fr)} .hero{height:300px} #detalleImg{height:320px} }
+    @media (max-width:640px){ .cards{grid-template-columns:1fr} .hero{height:220px} .hero h1{font-size:1.4rem} #detalleContent{padding:12px} #detalleImg{height:220px} .hero p{font-size:.95rem} }
+  </style>
+</head>
+<body>
+  <nav class="site-nav">
+    <div class="brand">
+      <img id="logo" src="assets/logo.png" alt="logo">
+      <div>
+        <strong>Experta Inmobiliaria</strong><br>
+        <small style="color:#666">Alquiler, Anticrético y Ventas</small>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <div class="dropdown">
+        <button class="menu-btn">Menú ▾</button>
+        <div class="dropdown-content" role="menu">
+          <button onclick="filtrarCategoria('todas')">Todas</button>
+          <button onclick="filtrarCategoria('Venta')">Venta</button>
+          <button onclick="filtrarCategoria('Alquiler')">Alquiler</button>
+          <button onclick="filtrarCategoria('Anticrético')">Anticrético</button>
+          <button onclick="filtrarCategoria('Autos')">Autos</button>
+        </div>
+      </div>
+
+      <a class="menu-btn admin-link" href="admin.html" title="Panel Admin">Admin</a>
+    </div>
+  </nav>
+
+  <!-- HERO con rotación -->
+  <section class="hero" id="hero">
+    <div class="bg" id="heroBg0"></div>
+    <div class="bg" id="heroBg1"></div>
+    <div class="bg" id="heroBg2"></div>
+    <div class="content hero-text">
+      <h1>Encuentra la propiedad ideal</h1>
+      <p>Alquiler, Anticrético y Ventas • Busca por categoría</p>
+    </div>
+  </section>
+
+  <main class="grid-wrap">
+    <section class="cards" id="publicaciones" aria-live="polite">
+      <!-- tarjetas generadas por JS -->
+    </section>
+  </main>
+
+  <!-- Modal detalle -->
+  <div id="detalle" role="dialog" aria-hidden="true">
+    <div id="detalleContent" role="document">
+      <span class="cerrar" title="Cerrar" onclick="cerrarDetalle()">✕</span>
+      <img id="detalleImg" alt="Imagen del inmueble">
+      <div class="controls">
+        <button id="prevBtn" aria-label="Imagen anterior" onclick="cambiarImagen(-1)">‹ Anterior</button>
+        <div style="display:flex;gap:8px;align-items:center">
+          <small id="detalleCounter" style="color:#666"></small>
+        </div>
+        <button id="nextBtn" aria-label="Imagen siguiente" onclick="cambiarImagen(1)">Siguiente ›</button>
+      </div>
+
+      <div class="detalle-info">
+        <div class="field">
+          <strong>Descripción</strong>
+          <div id="detalleDescripcion" style="color:#000"></div>
+        </div>
+        <div class="field">
+          <strong>Ubicación</strong>
+          <div id="detalleUbicacion" style="color:#000"></div>
+        </div>
+        <div class="field">
+          <strong>Precio</strong>
+          <div id="detallePrecio" style="color:#000;font-weight:700"></div>
+        </div>
+      </div>
+
+      <a id="whatsappBtn" class="whatsapp-btn" target="_blank" rel="noopener">Contactar por WhatsApp</a>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <img id="footerLogo" class="footer-logo" src="assets/logo.png" alt="logo">
+    <div>© 2025 Experta Inmobiliaria</div>
+  </footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // Global carousel state
+  let publicaciones = JSON.parse(localStorage.getItem('publicaciones') || '[]');
+  let currentImages = [];
+  let currentIndex = 0;
+
+  // Load logo from localStorage if exists
+  const savedLogo = localStorage.getItem('logo');
+  if (savedLogo) {
+    document.getElementById('logo').src = savedLogo;
+    document.getElementById('footerLogo').src = savedLogo;
+  }
+
+  // HERO rotation: use up to 3 images from publications or fallback unsplash
+  const heroEls = [document.getElementById('heroBg0'), document.getElementById('heroBg1'), document.getElementById('heroBg2')];
+  function startHeroRotation() {
+    const imgs = (publicaciones.slice(0, 6).map(p => p.imagenes && p.imagenes[0]).filter(Boolean));
+    const sources = imgs.length ? imgs.slice(0,3) : [
+      'https://source.unsplash.com/1600x600/?house',
+      'https://source.unsplash.com/1600x600/?apartment',
+      'https://source.unsplash.com/1600x600/?realestate'
+    ];
+    heroEls.forEach((el,i) => el.style.backgroundImage = `url('${sources[i % sources.length]}')`);
+    let i = 0;
+    heroEls.forEach(e => e.classList.remove('show'));
+    heroEls[0].classList.add('show');
+    setInterval(() => {
+      heroEls.forEach(e => e.classList.remove('show'));
+      i = (i+1) % heroEls.length;
+      heroEls[i].classList.add('show');
+    }, 4000);
+  }
+
+  // Render cards grid
+  const cont = document.getElementById('publicaciones');
+  function renderGrid(filter='todas') {
+    cont.innerHTML = '';
+    const list = publicaciones.filter(p => filter === 'todas' || p.categoria === filter);
+    if (list.length === 0) {
+      cont.innerHTML = `<div style="grid-column:1/-1;padding:20px;background:#fff;border-radius:8px;border:1px solid #eee;text-align:center">No hay publicaciones</div>`;
+      return;
+    }
+    list.forEach((p, idx) => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.innerHTML = `
+        <img class="thumb" src="${p.imagenes && p.imagenes[0] ? p.imagenes[0] : ''}" alt="${escapeHtml(p.titulo)}">
+        <div class="body">
+          <h3>${escapeHtml(p.titulo)}</h3>
+          <div class="muted">${escapeHtml(p.categoria)}</div>
+          <div class="price">${escapeHtml(p.precio)}</div>
+        </div>`;
+      // Find actual overall index to open detail (we need index in publicaciones)
+      card.addEventListener('click', () => openDetailByObject(p));
+      cont.appendChild(card);
+    });
+  }
+
+  // Utility to escape (simple)
+  function escapeHtml(s=''){ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+  // Open detail for a publication object
+  function openDetailByObject(pub) {
+    if (!pub || !pub.imagenes || pub.imagenes.length === 0) return;
+    currentImages = pub.imagenes;
+    currentIndex = 0;
+    updateDetailUI(pub);
+    document.getElementById('detalle').style.display = 'flex';
+    document.getElementById('detalle').setAttribute('aria-hidden','false');
+  }
+
+  function updateDetailUI(pub) {
+    const imgEl = document.getElementById('detalleImg');
+    imgEl.src = currentImages[currentIndex];
+    document.getElementById('detalleDescripcion').textContent = pub.descripcion || '';
+    document.getElementById('detalleUbicacion').textContent = pub.ubicacion || '';
+    document.getElementById('detallePrecio').textContent = pub.precio || '';
+    document.getElementById('detalleCounter').textContent = `${currentIndex+1} / ${currentImages.length}`;
+    // WhatsApp link with the pub title
+    const text = encodeURIComponent(`Hola, me interesa este inmueble: ${pub.titulo}. Quisiera agendar una cita para verlo, por favor.`);
+    document.getElementById('whatsappBtn').href = `https://wa.me/59161680077?text=${text}`;
+    // Hide prev/next if only 1 image
+    document.getElementById('prevBtn').style.display = currentImages.length > 1 ? '' : 'none';
+    document.getElementById('nextBtn').style.display = currentImages.length > 1 ? '' : 'none';
+  }
+
+  // change image (loop)
+  window.cambiarImagen = function(dir) {
+    if (!currentImages || currentImages.length === 0) return;
+    currentIndex = ((currentIndex + dir) % currentImages.length + currentImages.length) % currentImages.length;
+    document.getElementById('detalleImg').src = currentImages[currentIndex];
+    document.getElementById('detalleCounter').textContent = `${currentIndex+1} / ${currentImages.length}`;
+  };
+
+  // Close modal
+  window.cerrarDetalle = function(){
+    document.getElementById('detalle').style.display = 'none';
+    document.getElementById('detalle').setAttribute('aria-hidden','true');
+  };
+
+  // Keyboard navigation and ESC
+  document.addEventListener('keydown', (e) => {
+    if (document.getElementById('detalle').style.display === 'flex') {
+      if (e.key === 'ArrowLeft') cambiarImagen(-1);
+      if (e.key === 'ArrowRight') cambiarImagen(1);
+      if (e.key === 'Escape') cerrarDetalle();
+    }
+  });
+
+  // Touch swipe
+  (function addSwipe(){
+    const img = document.getElementById('detalleImg');
+    let startX = 0;
+    img.addEventListener('touchstart', (e)=> { startX = e.changedTouches[0].clientX; });
+    img.addEventListener('touchend', (e)=> {
+      const diff = e.changedTouches[0].clientX - startX;
+      if (Math.abs(diff) > 50) {
+        cambiarImagen(diff < 0 ? 1 : -1);
+      }
+    });
+  })();
+
+  // Filter by category (exposed window function used by inline buttons)
+  window.filtrarCategoria = function(cat){
+    renderGrid(cat);
+  };
+
+  // Helper to update state when publications change
+  function refreshAll() {
+    publicaciones = JSON.parse(localStorage.getItem('publicaciones') || '[]');
+    renderGrid('todas');
+    startHeroRotation();
+    // update logo if changed
+    const saved = localStorage.getItem('logo');
+    if (saved) { document.getElementById('logo').src = saved; document.getElementById('footerLogo').src = saved; }
+  }
+
+  // initial render
+  renderGrid('todas');
+  startHeroRotation();
+
+  // expose functions to window for the inline attributes
+  window.openDetailByObject = openDetailByObject;
+
+  // For external update (admin.html) to call refresh, we can poll localStorage changes
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'publicaciones' || e.key === 'logo') refreshAll();
+  });
+  // Also refresh on focus (in case admin updated in another tab)
+  window.addEventListener('focus', () => refreshAll());
+
+  // small helper to call refresh externally if needed
+  window.refreshPublications = refreshAll;
+});
+</script>
+</body>
+</html>

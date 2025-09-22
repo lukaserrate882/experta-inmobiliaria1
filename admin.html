@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin - Experta Inmobiliaria</title>
+  <style>
+    body{font-family:Inter,Arial,sans-serif;background:#f3f4f6;margin:0;padding:18px}
+    main{max-width:980px;margin:0 auto;background:#fff;padding:18px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,0.04)}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    header img{height:48px}
+    .loginBox{max-width:420px;margin:18px auto}
+    label{display:block;margin-top:8px;font-weight:600}
+    input[type="text"], input[type="password"], input[type="number"], textarea, select{width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;margin-top:6px}
+    button{background:#111;color:#fff;border:0;padding:10px 12px;border-radius:8px;cursor:pointer;margin-top:10px}
+    .two{display:flex;gap:8px}
+    .two > *{flex:1}
+    .previewRow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+    .previewRow img{height:80px;width:120px;object-fit:cover;border-radius:6px;border:1px solid #e6e6e6}
+    .pub-list{margin-top:18px}
+    .pub-item{display:flex;align-items:center;justify-content:space-between;padding:10px;border:1px solid #eee;border-radius:8px;margin-bottom:8px;background:#fafafa}
+    .pub-left{display:flex;align-items:center;gap:10px}
+    .pub-left img{height:56px;width:88px;object-fit:cover;border-radius:6px}
+    .pub-actions button{margin-left:8px;padding:6px 8px;border-radius:6px;border:0;cursor:pointer}
+    .btn-danger{background:#cc2b2b;color:#fff}
+    .btn-edit{background:#2b7ac9;color:#fff}
+    .small{font-size:.9rem;color:#666}
+    .cancel-btn{background:#777}
+    @media (max-width:720px){ .two{flex-direction:column} .pub-left img{height:48px;width:72px} }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div style="display:flex;gap:12px;align-items:center">
+        <img id="logoPreview" src="assets/logo.png" alt="logo">
+        <div>
+          <strong>Panel Admin</strong><br><small class="small">Protegido — contraseña requerida</small>
+        </div>
+      </div>
+      <div>
+        <a href="index.html" style="text-decoration:none"><button>Ver sitio público</button></a>
+      </div>
+    </header>
+
+    <!-- LOGIN -->
+    <section id="loginSection" class="loginBox">
+      <label for="pass">Ingrese contraseña</label>
+      <input id="pass" type="password" placeholder="Contraseña">
+      <button id="btnLogin">Entrar</button>
+    </section>
+
+    <!-- ADMIN PANEL -->
+    <section id="adminPanel" style="display:none">
+      <h3>Crear / Editar publicación</h3>
+
+      <form id="formPub" onsubmit="event.preventDefault(); onSave();">
+        <label>Título</label>
+        <input id="titulo" type="text" required>
+
+        <label>Descripción</label>
+        <textarea id="descripcion" rows="3" required></textarea>
+
+        <label>Ubicación</label>
+        <input id="ubicacion" type="text" required>
+
+        <div class="two">
+          <div>
+            <label>Precio</label>
+            <input id="precio" type="number" step="any" required>
+          </div>
+          <div>
+            <label>Moneda</label>
+            <select id="moneda">
+              <option value="USD">USD</option>
+              <option value="BOB">BOB</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Categoría</label>
+        <select id="categoria">
+          <option value="Venta">Venta</option>
+          <option value="Alquiler">Alquiler</option>
+          <option value="Anticrético">Anticrético</option>
+          <option value="Autos">Autos</option>
+        </select>
+
+        <label>Imágenes (puedes seleccionar varias). Si editas y no subes nuevas, se conservarán las actuales.</label>
+        <input id="imagenes" type="file" accept="image/*" multiple>
+        <div class="previewRow" id="previewImages"></div>
+
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="submit" id="saveBtn">Guardar</button>
+          <button type="button" id="cancelEditBtn" class="cancel-btn" style="display:none" onclick="cancelEdit()">Cancelar edición</button>
+        </div>
+      </form>
+
+      <hr style="margin:18px 0">
+
+      <h3>Logo del sitio</h3>
+      <label>Subir logo</label>
+      <input id="logoInput" type="file" accept="image/*">
+      <div class="previewRow" id="logoPreviewWrap"></div>
+
+      <hr style="margin:18px 0">
+
+      <h3>Publicaciones guardadas</h3>
+      <div class="pub-list" id="pubList"></div>
+    </section>
+  </main>
+
+<script>
+(() => {
+  const ADMIN_PASS = 'solerolu';
+  let publicaciones = JSON.parse(localStorage.getItem('publicaciones') || '[]');
+  let editIndex = null; // if editing, index of publication
+  const loginSection = document.getElementById('loginSection');
+  const adminPanel = document.getElementById('adminPanel');
+
+  // init logo preview from localStorage or assets
+  const savedLogo = localStorage.getItem('logo');
+  if (savedLogo) {
+    document.getElementById('logoPreview').src = savedLogo;
+    const wrap = document.getElementById('logoPreviewWrap');
+    wrap.innerHTML = `<img src="${savedLogo}" alt="logo" style="height:80px">`;
+  }
+
+  // login
+  document.getElementById('btnLogin').addEventListener('click', () => {
+    const pass = document.getElementById('pass').value;
+    if (pass === ADMIN_PASS) {
+      sessionStorage.setItem('adminAuth', '1');
+      showAdminPanel();
+    } else {
+      alert('Contraseña incorrecta');
+    }
+  });
+
+  // if already authenticated in session
+  if (sessionStorage.getItem('adminAuth')) showAdminPanel();
+
+  function showAdminPanel() {
+    loginSection.style.display = 'none';
+    adminPanel.style.display = 'block';
+    renderList();
+  }
+
+  // PREVIEW selected images
+  const imgInput = document.getElementById('imagenes');
+  imgInput.addEventListener('change', (e) => {
+    const files = Array.from(e.target.files);
+    const preview = document.getElementById('previewImages');
+    preview.innerHTML = '';
+    files.forEach(file => {
+      const r = new FileReader();
+      r.onload = ev => {
+        const img = document.createElement('img');
+        img.src = ev.target.result;
+        img.style.height = '80px';
+        img.style.width = '120px';
+        img.style.objectFit = 'cover';
+        img.style.borderRadius = '6px';
+        preview.appendChild(img);
+      };
+      r.readAsDataURL(file);
+    });
+  });
+
+  // logo upload
+  document.getElementById('logoInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      localStorage.setItem('logo', ev.target.result);
+      document.getElementById('logoPreview').src = ev.target.result;
+      document.getElementById('logoPreviewWrap').innerHTML = `<img src="${ev.target.result}" alt="logo" style="height:80px">`;
+      alert('Logo guardado. Ve a la página pública y recarga si no se actualiza de inmediato.');
+      // notify other tabs
+      localStorage.setItem('logo_update_ts', Date.now());
+    };
+    r.readAsDataURL(file);
+  });
+
+  // Save or update publication
+  window.onSave = function() {
+    const titulo = document.getElementById('titulo').value.trim();
+    const descripcion = document.getElementById('descripcion').value.trim();
+    const ubicacion = document.getElementById('ubicacion').value.trim();
+    const precioVal = document.getElementById('precio').value;
+    const moneda = document.getElementById('moneda').value;
+    const categoria = document.getElementById('categoria').value;
+    const files = Array.from(document.getElementById('imagenes').files);
+
+    if (!titulo || !descripcion || !ubicacion || !precioVal) {
+      alert('Completa los campos obligatorios');
+      return;
+    }
+
+    // If new files uploaded, read them; otherwise keep existing images when editing
+    if (files.length > 0) {
+      const imagesData = [];
+      let loaded = 0;
+      files.forEach(f => {
+        const r = new FileReader();
+        r.onload = ev => {
+          imagesData.push(ev.target.result);
+          loaded++;
+          if (loaded === files.length) {
+            persistPublication({ titulo, descripcion, ubicacion, precio: `${precioVal} ${moneda}`, categoria, imagenes: imagesData });
+          }
+        };
+        r.readAsDataURL(f);
+      });
+    } else {
+      // no new files
+      if (editIndex !== null) {
+        // keep existing images
+        const existing = publicaciones[editIndex].imagenes || [];
+        persistPublication({ titulo, descripcion, ubicacion, precio: `${precioVal} ${moneda}`, categoria, imagenes: existing });
+      } else {
+        alert('Sube al menos una imagen para la nueva publicación');
+      }
+    }
+  };
+
+  function persistPublication(pub) {
+    if (editIndex !== null) {
+      publicaciones[editIndex] = pub;
+      editIndex = null;
+      document.getElementById('cancelEditBtn').style.display = 'none';
+    } else {
+      publicaciones.push(pub);
+    }
+    localStorage.setItem('publicaciones', JSON.stringify(publicaciones));
+    // clear form and previews
+    document.getElementById('formPub').reset();
+    document.getElementById('previewImages').innerHTML = '';
+    renderList();
+    alert('Publicación guardada ✅');
+    // notify other tabs (index.html)
+    localStorage.setItem('publicaciones_update_ts', Date.now());
+  }
+
+  // Render admin list
+  function renderList() {
+    const wrap = document.getElementById('pubList');
+    publicaciones = JSON.parse(localStorage.getItem('publicaciones') || '[]');
+    wrap.innerHTML = '';
+    if (publicaciones.length === 0) wrap.innerHTML = '<div class="small">No hay publicaciones</div>';
+    publicaciones.forEach((p, i) => {
+      const el = document.createElement('div');
+      el.className = 'pub-item';
+      el.innerHTML = `
+        <div class="pub-left">
+          <img src="${p.imagenes && p.imagenes[0] ? p.imagenes[0] : ''}" alt="thumb">
+          <div>
+            <strong>${p.titulo}</strong><br><small class="small">${p.categoria} • ${p.precio}</small>
+          </div>
+        </div>
+        <div class="pub-actions">
+          <button class="btn-edit" onclick="editPub(${i})">Editar</button>
+          <button class="btn-danger" onclick="deletePub(${i})">Eliminar</button>
+        </div>`;
+      wrap.appendChild(el);
+    });
+  }
+
+  // Delete
+  window.deletePub = function(i) {
+    if (!confirm('¿Eliminar publicación?')) return;
+    publicaciones.splice(i,1);
+    localStorage.setItem('publicaciones', JSON.stringify(publicaciones));
+    renderList();
+    // notify index.html
+    localStorage.setItem('publicaciones_update_ts', Date.now());
+  };
+
+  // Edit - populate form and keep editIndex
+  window.editPub = function(i) {
+    const p = publicaciones[i];
+    document.getElementById('titulo').value = p.titulo;
+    document.getElementById('descripcion').value = p.descripcion;
+    document.getElementById('ubicacion').value = p.ubicacion;
+    // parse price: "1000 USD"
+    const parts = String(p.precio || '').split(' ');
+    document.getElementById('precio').value = parts[0] || '';
+    document.getElementById('moneda').value = parts[1] || 'USD';
+    document.getElementById('categoria').value = p.categoria || 'Venta';
+
+    // show preview existing images
+    const preview = document.getElementById('previewImages');
+    preview.innerHTML = '';
+    (p.imagenes || []).forEach(src => {
+      const img = document.createElement('img');
+      img.src = src;
+      preview.appendChild(img);
+    });
+
+    editIndex = i;
+    document.getElementById('cancelEditBtn').style.display = 'inline-block';
+    // scroll to top to edit easily
+    window.scrollTo({top:0,behavior:'smooth'});
+  };
+
+  window.cancelEdit = function(){
+    editIndex = null;
+    document.getElementById('formPub').reset();
+    document.getElementById('previewImages').innerHTML = '';
+    document.getElementById('cancelEditBtn').style.display = 'none';
+  };
+
+  // wire up cancel button (exists in markup)
+  window.cancelEdit = cancelEdit;
+  function cancelEdit(){ editIndex = null; document.getElementById('formPub').reset(); document.getElementById('previewImages').innerHTML = ''; document.getElementById('cancelEditBtn').style.display='none'; }
+
+  // On load render
+  renderList();
+
+})();
+</script>
+</body>
+</html>
